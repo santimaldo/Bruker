@@ -630,6 +630,45 @@ infos = [
          ]
 
 
+####################################
+##### testing LiF 2026-09
+path_local = rf"{NMRDATA}\400dnp/"
+path_bruker = "2026-10-22_3.2mm_LiMetal_LiF_RC3/"
+savepath_local = rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF/"
+
+savepath_especifico = "12.5kHz/19F-CP/"
+nucleo = "19F"
+## info: muestra, expn, ppmRange
+infos = [
+         ['mwON_2.2A_bsms9999_off-OE_o1-in-LiPF6_p15_500us', 73 , [100, -500]],
+         ['mwON_2.2A_bsms-7200_on-OE_o1-in-LiPF6_p15_500us', 114 , [100, -500]],
+         ['mwON_2.2A_bsms9999_off-OE_o1-in-LiF_p15_50us', 72 , [100, -500]],
+         ['mwON_2.2A_bsms-7200_on-OE_o1-in-LiF_p15_50us', 101 , [100, -500]],
+         ['mwON_2.2A_bsms9999_off-OE_hahnecho', 71 , [100, -500]],
+         ['mwON_2.2A_bsms-7200_on-OE_hahnecho', 61 , [100, -500]],
+         ]
+
+
+# # savepath_especifico = "0kHz/7Li/"
+# # nucleo = "7Li"
+# # ## info: muestra, expn, ppmRange
+# # infos = [
+# #          ['mwON_2.2A_bsms9999_off-OE_zg', 240 , [1000, -900]],
+# #          ['mwON_2.2A_bsms-3500_on-OE_zg', 250 , [1000, -900]],
+# #          ]
+
+# # # savepath_especifico = "0kHz/19F-CP/"
+# # # nucleo = "19F"
+# # # ## info: muestra, expn, ppmRange
+# # # infos = [
+# # #          ['mwON_2.2A_bsms9999_off-OE_o1-in-LiF_p15_50us', 241 , [100, -500]],
+# # #          ['mwON_2.2A_bsms-3500_on-OE_o1-in-LiF_p15_50us', 229 , [100, -500]],
+# # #          ]
+
+
+
+
+
 
 
 fig, ax = plt.subplots(num=1, nrows=1, ncols=1)  # create figure & 1 axis

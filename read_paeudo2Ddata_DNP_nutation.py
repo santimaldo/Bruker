@@ -15,7 +15,7 @@ import numpy as np
 from Datos import *
 from scipy.integrate import simpson
 from scipy.optimize import curve_fit
-
+colors = ["tab:blue", "tab:orange"]
 ################## Functions ###########################
 
 def sine(x, A, f, phi, C):
@@ -89,26 +89,35 @@ print("WARNING!!!!!!!!!! EL P1 ESTA HARDOCODEADO")
 plotRange = [500, -200]
 # Rango general usado para definir los bins de ppm y Ancho de cada intervalo de integracion
 # ppmRange, ppm_bin_width = [301, 0], 50
-#ppm_bin_width, ppmRanges = None, [[275, 240], [180, 50]]
-ppm_bin_width, ppmRanges = None, [[1200,-800]]#[[300,200],[200,0]]
+# ppm_bin_width, ppmRanges = None, [[275, 240], [180, 50]]
+ppm_bin_width, ppmRanges = None, [[300, 200], [200, 10]]
+# ppm_bin_width, ppmRanges = None, [[1200,-800]]#[[300,200],[200,0]]
 
 
 
-######### 6Li
-path = rf"{NMRDATA}\400dnp\2026-10-22_3.2mm_LiMetal_LiF_RC3/"
-savepath = rf""
-
-expn = 308998
-p1 = np.arange(1, 64.1, 1)
-bsms = 4250
-muestra = "0kHz_nutation"
-save = False
-print("WARNING!!!!!!!!!! EL P1 ESTA HARDOCODEADO")
-plotRange = [400, -200]
-# Rango general usado para definir los bins de ppm y Ancho de cada intervalo de integracion
-# ppmRange, ppm_bin_width = [301, 0], 50
-#ppm_bin_width, ppmRanges = None, [[275, 240], [180, 50]]
-ppm_bin_width, ppmRanges = None, [[300,200],[200,50]]
+# ######### 6Li vs 7Li
+# path = rf"{NMRDATA}\400dnp\2026-10-22_3.2mm_LiMetal_LiF_RC3/"
+# savepath = rf""
+# # #### 6Li
+# # expn = 308998
+# # p1 = np.arange(1, 64.1, 1)
+# # bsms = 4250
+# # ### 7Li
+# # expn = 137998
+# # p1 = np.arange(1, 64.1, 1)
+# # bsms = -6465
+# ### 7Li
+# expn = 141999
+# p1 = np.arange(0.1, 6.405, 0.1)
+# bsms = -6000
+# muestra = "0kHz_nutation"
+# save = False
+# print("WARNING!!!!!!!!!! EL P1 ESTA HARDOCODEADO")
+# plotRange = [400, -200]
+# # Rango general usado para definir los bins de ppm y Ancho de cada intervalo de integracion
+# # ppmRange, ppm_bin_width = [301, 0], 50
+# #ppm_bin_width, ppmRanges = None, [[275, 240], [180, 50]]
+# ppm_bin_width, ppmRanges = None, [[300,200],[200,50]]
 
 
 
@@ -223,19 +232,19 @@ fig, ax = plt.subplots(figsize=(6, 8))
 
 for ii, ppmRange_i in enumerate(ppmRanges):
 
-    color = cmap(norm_ppmRange(ii))
+    color = colors[ii % len(colors)]
     signal = np.real(integrals[:, ii])
     signal_imag = np.imag(integrals[:, ii])  # Im: curva de nutacion
     ppm_center = np.mean(ppmRange_i)
 
     ax.plot(p1, signal, 'o', color=color, label=f"Re: {ppm_center:.0f} ppm")
-    ax.plot(p1, signal_imag, 'o', color=color, markerfacecolor="white",  # Im: datos
-            label=f"Im: {ppm_center:.0f} ppm")
+    #ax.plot(p1, signal_imag, 'o', color=color, markerfacecolor="white",  # Im: datos
+    #        label=f"Im: {ppm_center:.0f} ppm")
 
-    if not np.isnan(frequencies[ii]):
-        ax.plot(p1, sine(p1, *fit_params[ii, :]), '-', color=color)
-    if not np.isnan(frequencies_imag[ii]):  # Im: ajuste
-        ax.plot(p1, sine(p1, *fit_params_imag[ii, :]), ':', color=color)  # Im: ajuste
+    # if not np.isnan(frequencies[ii]):
+    #     ax.plot(p1, sine(p1, *fit_params[ii, :]), '-', color=color)
+    # if not np.isnan(frequencies_imag[ii]):  # Im: ajuste
+    #     ax.plot(p1, sine(p1, *fit_params_imag[ii, :]), ':', color=color)  # Im: ajuste
 
 ax.set_xlabel("p1 [us]")
 ax.set_ylabel("Integral [a.u.]")
@@ -251,25 +260,25 @@ ax.grid(alpha=0.2)
 fig_ranges, axs_ranges = plt.subplots(nrows=len(ppmRanges), figsize=(6, 2*len(ppmRanges)), squeeze=False)
 
 for ii, ppmRange_i in enumerate(ppmRanges):
-
+    color = colors[ii % len(colors)]
     ax_i = axs_ranges[ii, 0]
     ppm_center = np.mean(ppmRange_i)
 
-    ax_i.plot(p1, np.real(integrals[:, ii]), 'o', color="tab:blue", label="Re")
-    ax_i.plot(p1, np.imag(integrals[:, ii]), 'o', color="tab:red",  # Im: datos
-              markerfacecolor="white", label="Im")
+    ax_i.plot(p1, np.real(integrals[:, ii]), 'o', color=color, label="Re")
+    # ax_i.plot(p1, np.imag(integrals[:, ii]), 'o', color="tab:red",  # Im: datos
+    #           markerfacecolor="white", label="Im")
 
-    if not np.isnan(frequencies[ii]):
-        ax_i.plot(p1, sine(p1, *fit_params[ii, :]), '-', color="tab:blue")
-    if not np.isnan(frequencies_imag[ii]):  # Im: ajuste
-        ax_i.plot(p1, sine(p1, *fit_params_imag[ii, :]), '-', color="tab:red")  # Im: ajuste
+    # if not np.isnan(frequencies[ii]):
+    #     ax_i.plot(p1, sine(p1, *fit_params[ii, :]), '-', color=color)
+    # if not np.isnan(frequencies_imag[ii]):  # Im: ajuste
+    #     ax_i.plot(p1, sine(p1, *fit_params_imag[ii, :]), '-', color="tab:red")  # Im: ajuste
     ax_i.legend(fontsize=8)
 
     ax_i.set_ylabel("Integral")
     ax_i.set_title(f"{ppmRange_i[0]:.0f} - {ppmRange_i[1]:.0f} ppm")
     ax_i.grid(alpha=0.2)
 
-axs_ranges[-1, 0].set_xlabel("p1 index")
+axs_ranges[-1, 0].set_xlabel(r"P1 $\mu$s")
 fig_ranges.tight_layout()
 
 
@@ -282,8 +291,8 @@ ppm_centers = np.array([np.mean(ppmRange_i) for ppmRange_i in ppmRanges])
 fig_freq, ax_freq = plt.subplots()
 
 ax_freq.plot(ppm_centers, frequencies*1e3, 'o-', label="Re")
-ax_freq.plot(ppm_centers, frequencies_imag*1e3, 'o--', markerfacecolor="white",  # Im: frecuencia
-             label="Im")
+# ax_freq.plot(ppm_centers, frequencies_imag*1e3, 'o--', markerfacecolor="white",  # Im: frecuencia
+#              label="Im")
 ax_freq.legend()
 
 ax_freq.set_xlabel(r"$\delta$ (ppm)")
@@ -293,30 +302,31 @@ ax_freq.set_xlim(max(ppmRange_i), min(ppmRange_i))
 ax_freq.grid(alpha=0.2)
 
 
-#=====================================================================
+#%%=====================================================================
 # Espectro de referencia
 #=====================================================================
 
+
 fig_spec, ax_spec = plt.subplots(figsize=(8, 5))
 ax_spec.axhline(0, color="k")
-ax_spec.plot(ppmAxis, spec[4, :], label="slice 4 (Re)")
-ax_spec.plot(ppmAxis, speci[4, :], label="slice 4 (Im)")  # Im: espectro
+ax_spec.plot(ppmAxis, spec[3, :], 'k',label="slice 4 (Re)")
+# ax_spec.plot(ppmAxis, speci[4, :], label="slice 4 (Im)")  # Im: espectro
 ax_spec.legend()
 
 ax_spec.set_xlim(max(plotRange), min(plotRange))
 ax_spec.set_xlabel(r"$\delta$ (ppm)")
 ax_spec.set_ylabel("Signal [a.u.]")
-ax_spec.set_title(f"Espectro - expn {expn}")
+# ax_spec.set_title(f"Espectro - expn {expn}")
 
-for ppmRange_i in ppmRanges:
 
+for i, ppmRange_i in enumerate(ppmRanges):
     r1, r2 = [np.min(ppmRange_i), np.max(ppmRange_i)]
-    ax_spec.axvspan(r1, r2, alpha=0.1)
+    ax_spec.axvspan(r1, r2, alpha=0.25, color=colors[i % len(colors)])
 
 
 
 
-######################################################################
+#%%#####################################################################
 ######################################################################
 ######################################################################
 ######################################################################
@@ -382,24 +392,24 @@ for ii, ppmRange_i in enumerate(ppmRanges):
 
 fig_fft, ax_fft = plt.subplots(figsize=(6, 4))
 for ii, ppmRange_i in enumerate(ppmRanges):
-    color = cmap(norm_ppmRange(ii))
+    color = colors[ii % len(colors)]
     # ambas normalizadas al maximo de la parte real, para comparar amplitudes
     norm_fft = np.max(nut_fft[ii, :])
     ax_fft.plot(nut_freqs_kHz, nut_fft[ii, :]/norm_fft, '-',
                 color=color,
                 label=f"Re: {ppmRange_i[0]:.0f} - {ppmRange_i[1]:.0f} ppm")
-    ax_fft.plot(nut_freqs_kHz, nut_fft_imag[ii, :]/norm_fft, ':',  # Im: FFT
-                color=color,
-                label=f"Im: {ppmRange_i[0]:.0f} - {ppmRange_i[1]:.0f} ppm")
+    # ax_fft.plot(nut_freqs_kHz, nut_fft_imag[ii, :]/norm_fft, ':',  # Im: FFT
+    #             color=color,
+    #             label=f"Im: {ppmRange_i[0]:.0f} - {ppmRange_i[1]:.0f} ppm")
     # frecuencias del ajuste, para comparar
     if not np.isnan(frequencies[ii]):
         ax_fft.axvline(frequencies[ii]*1e3, color=color, ls="--", lw=1)
-    if not np.isnan(frequencies_imag[ii]):  # Im: frecuencia del ajuste
-        ax_fft.axvline(frequencies_imag[ii]*1e3, color=color, ls="-.", lw=1)  # Im: frecuencia del ajuste
+    # if not np.isnan(frequencies_imag[ii]):  # Im: frecuencia del ajuste
+    #     ax_fft.axvline(frequencies_imag[ii]*1e3, color=color, ls="-.", lw=1)  # Im: frecuencia del ajuste
 
 ax_fft.set_xlabel("Nutation frequency [kHz]")
 ax_fft.set_ylabel("|FFT| (normalized)")
-ax_fft.set_title(f"FFT of the nutation curves - expn {expn}")
+ax_fft.set_title(f"FFT of the nutation curves")
 ax_fft.legend(fontsize=8)
 ax_fft.grid(alpha=0.2)
 ax_fft.set_xlim(0,400)

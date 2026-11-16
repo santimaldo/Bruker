@@ -49,22 +49,22 @@ mT_per_bsms = (-1.1665e-2*1e-6*9.42)*1e3
 #             ]
 
 
-path  =rf"{NMRDATA}\400dnp\2026-08-26_1.3mm_Gabriel_gf410_46/"
-# sample label, expn, "0 ppm"@bsms=0 (para calibrar), 0 mT @ bsms
-infos = []
-infos.append(["cell46_5.2W", 17, 105.15, -2400])
-# infos.append(["cell46_4.0W", 78, 196.16])
-# infos.append(["cell46_3.0W", 76, 196.16])
-# infos.append(["cell46_2.0W", 84, 196.16])
-# infos.append(["cell46_1.0W", 88, 196.16])
-bsms_on_off = [-2400, 9900]
-plotRange = [300,-50]
-fields_to_plot_mT = None
-# rango de integracion
-ppmRanges = [[300, 10],
-             [300,220],
-             [220, 10],
-            ]
+# path  =rf"{NMRDATA}\400dnp\2026-08-26_1.3mm_Gabriel_gf410_46/"
+# # sample label, expn, "0 ppm"@bsms=0 (para calibrar), 0 mT @ bsms
+# infos = []
+# infos.append(["cell46_5.2W", 17, 105.15, -2400])
+# # infos.append(["cell46_4.0W", 78, 196.16])
+# # infos.append(["cell46_3.0W", 76, 196.16])
+# # infos.append(["cell46_2.0W", 84, 196.16])
+# # infos.append(["cell46_1.0W", 88, 196.16])
+# bsms_on_off = [-2400, 9900]
+# plotRange = [300,-50]
+# fields_to_plot_mT = None
+# # rango de integracion
+# ppmRanges = [[300, 10],
+#              [300,220],
+#              [220, 10],
+#             ]
 
 
 # # directorio de guradado
@@ -77,9 +77,8 @@ ppmRanges = [[300, 10],
 #              [15, -15],             
 #             ]
 
-
+#=======================================================================
 # path  =rf"{NMRDATA}\400dnp\2026-09-10_3.2mm_LiMetal_LiF_RC1/"
-
 # # # # directorio de guradado
 # # savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-09_Limetal_LiF\10kHz/"
 # # # sample label, expn, "0 ppm"@bsms=0 (para calibrar)
@@ -112,6 +111,35 @@ ppmRanges = [[300, 10],
 #             #  [300, 200],
 #             #  [200, 10],             
 #             ]
+
+#=======================================================================
+path  =rf"{NMRDATA}\400dnp\2026-10-22_3.2mm_LiMetal_LiF_RC3/"
+# # # directorio de guradado
+### 7Li
+# # directorio de guradado
+# savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF\7Li_0kHz/"
+# # sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+# infos = []
+# # infos.append(["kpopt_p1-1us_5.2W", 135, -70.83, -6600]) # 5.2 W
+# # bsms_on_off = [-6600, 9900]
+# infos.append(["kpopt_p1-4.35us_5.2W", 139, -70.83, -6900]) # 5.2 W
+# bsms_on_off = [-6900, 9900]
+### 6Li
+savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF\6Li_0kHz/"
+# sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+infos = []
+infos.append(["kpopt_p1-6us", 310, 0, 3500]) # -3750
+bsms_on_off = [3500, -9900]
+# - - - - - - 
+fields_to_plot_mT = None# [0.027, 0, -0.027, -0.083, -0.11, -0.137, -0.25, 0.15]
+plotRange = [300,-50]
+# rango de integracion
+ppmRanges = [[300, 10],            
+             [300, 200],
+             [200, 10],             
+            ]
+
+
 
 
 
@@ -321,7 +349,7 @@ for info in infos:
     #==================================================================
     #==================================================================
     #==================================================================
-    vmax = 1
+    vmax = 1#0.8
     factor = (-1.1665e-2*1e-6*9.42)*1e3
    
     bsms = integrals["bsms"]
@@ -531,7 +559,7 @@ for info in infos:
         ppm_on, spec_on = spectra[idx_on]["ppm"], np.real(spectra[idx_on]["spec"])
         ax.plot(ppm_off, spec_off/np.max(spec_off), '-', color="b", label=f"off-OE", lw=3)    
         ax.plot(ppm_on, spec_on/np.max(spec_off), '-', color="r", label=f"on-OE", lw=3)
-        ax.set(xlabel=r"$^7$Li $\delta$ ppm", ylabel=r"Intensity [a.u.]")
+        ax.set(xlabel=r"$^6$Li $\delta$ ppm", ylabel=r"Intensity [a.u.]")
         ax.grid(alpha=.3)
         ax.legend(fontsize=20, loc="upper right")
         ax.set_xlim(plotRange)
