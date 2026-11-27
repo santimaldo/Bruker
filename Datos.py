@@ -450,15 +450,52 @@ class DatosProcesados2D(DatosProcesados):
         Returns
         -------
         numpy.ndarray
-            Delays from ``vdlist`` (or ``vdlist_path`` if set).
+            Delays in the requested units.
+
+        Notes
+        -----
+        The list file is searched in this order (paths relative to
+        ``directorio``):
+
+        1. ``vdlist_path``, if the user set it explicitly.
+        2. ``vdlist``, the copy TopSpin stores in the experiment folder.
+        3. ``lists/vd/<VDLIST>``, where ``<VDLIST>`` is the list name
+           read from the ``VDLIST`` parameter in ``acqus``.
         """
         vdlist_path = getattr(self, "vdlist_path", None)
-        vdlist = nt.read_vdlist(self.directorio, vdlist_path or "vdlist")
-        if vdlist_path is not None:
-            print(f"vdlist leido de {self.directorio}/{vdlist_path}")
+        if vdlist_path is None:
+            vdlist_path = self._find_vdlist()
+        vdlist = nt.read_vdlist(self.directorio, vdlist_path)
+        print(f"vdlist leido de {self.directorio}/{vdlist_path}")
         if units == 'ms':
             vdlist = vdlist * 1000
         return vdlist
+
+    def _find_vdlist(self):
+        """
+        Locate the variable-delay list when no ``vdlist_path`` was given.
+
+        Returns
+        -------
+        str
+            Path of the list file, relative to ``directorio``.
+
+        Raises
+        ------
+        FileNotFoundError
+            If neither ``vdlist`` nor ``lists/vd/<VDLIST>`` exists.
+        """
+        candidates = ["vdlist"]
+        vdlist_name = str(self.acqus.dic.get("VDLIST", "")).strip().strip("<>").strip()
+        if vdlist_name:
+            candidates.append(os.path.join("lists", "vd", vdlist_name))
+        for candidate in candidates:
+            if os.path.isfile(os.path.join(self.directorio, candidate)):
+                return candidate
+        raise FileNotFoundError(
+            f"No se encontro la vdlist en {self.directorio}. Probados: {candidates}. "
+            "Usar el argumento vdlist_path."
+        )
 
 
 class DatosProcesadosT1(DatosProcesados2D):
@@ -472,7 +509,9 @@ class DatosProcesadosT1(DatosProcesados2D):
     p_dir : int, optional
         Processing number. Default 1.
     vdlist_path : str, optional
-        Delay-list file relative to ``directorio`` (default ``vdlist``).
+        Delay-list file relative to ``directorio``. If None (default), it
+        tries ``vdlist`` and then ``lists/vd/<VDLIST>`` (name from
+        ``acqus``); see :meth:`DatosProcesados2D.get_vdlist`.
     ndim : int, optional
         Kept for compatibility.
 

@@ -37,13 +37,13 @@ mT_per_bsms = (-1.1665e-2*1e-6*9.42)*1e3
 # infos.append(["cell46_5.2W", 17, 105.15, -2400])
 # bsms_off = 9900
 
-path  =rf"{NMRDATA}\400dnp\2026-09-10_3.2mm_LiMetal_LiF_RC1/"
-savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-09_Limetal_LiF\0kHz/"
-# sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
-infos = []
-infos.append(["kpopt_p1-1us", 262, -98, -4750])
-infos.append(["kpopt_p1-4.35us_p90", 265, 0, -4750])
-bsms_off = 9000
+# path  =rf"{NMRDATA}\400dnp\2026-09-10_3.2mm_LiMetal_LiF_RC1/"
+# savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-09_Limetal_LiF\0kHz/"
+# # sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+# infos = []
+# infos.append(["kpopt_p1-1us", 262, -98, -4750])
+# infos.append(["kpopt_p1-4.35us_p90", 265, 0, -4750])
+# bsms_off = 9000
 
 
 # path  =rf"{NMRDATA}\400dnp\2026-10-22_3.2mm_LiMetal_LiF_RC3/"
@@ -57,6 +57,16 @@ bsms_off = 9000
 # infos = []
 # infos.append(["kpopt_p1-6us", 310, 0, 3500])
 # bsms_off = -9900
+
+
+
+path  =rf"{NMRDATA}\400dnp\2026-11-09_static_CuMesh/"
+savepath_base= rf"{HOME}\LiMetal\Bruker\analysis\2026-11/"
+# sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+infos = []
+infos.append(["kpopt_p1-1.4us", 58, 185, -1750])
+infos.append(["kpopt_p1-6.25us_p90", 60 , 185, -1750])
+bsms_off = 9750
 
 #=======================================================================
 # Plot / animation settings

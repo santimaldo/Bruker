@@ -43,7 +43,7 @@ path_bruker = rf"{NMRDATA}\300neo\Alan\tmp/"
 expn = 50
 p_dir = 1
 
-ppmRange = [-61, -100]
+ppmRange = [-70, -90]
 nucleo = "19F"
 
 # Contour levels: number of levels, and the lowest one as a fraction of the max
@@ -52,16 +52,22 @@ min_level_frac = 0.02
 
 # Integration ROIs: one (center, width) pair per ROI, in ppm.
 # Each ROI goes from center - width/2 to center + width/2.
-roi_centers = [-78.0, -83.0, -80]
-roi_widths = [4.0, 3.0, 10]
+# roi_centers = [-78.0, -83.0, -80]
+# roi_widths = [4.0, 3.0, 10]
+roi_centers = [-80]
+roi_widths = [10]
 
 # ppm region shown in the differential plot of the averaged spectra (fig. 7).
 # The colour scale is set from the max |diff| inside this region only.
-diff_ppmRange = [-80, -90]
+diff_ppmRange = [-70, -90]
 
 # Leave the first vd of every cycle out of all plots (the scans are still
 # counted when building the cumulative time).
 skip_first_vd = True
+
+# Relative difference plot (fig. 10): (spec - ref) / ref. Points where
+# |ref| < rel_min_frac * max|ref| (baseline, ref ~ 0) are left blank.
+rel_min_frac = 0.2
 
 save = False
 savepath = rf"{HOME}\Supercaps\Analysis\2026-11_Alan_tmp\expn-{expn}/"
@@ -211,6 +217,7 @@ t, cycle, period = cumulative_vd(vdlist, n_scans)
 print(f"vdlist '{vdlist_name}': {vdlist.size} values, period {period:g} s, "
       f"{n_scans} scans = {n_scans / vdlist.size:.2f} cycles")
 vd_idx = np.arange(n_scans) % vdlist.size
+spec_all = spec.copy()  # every scan, also the skipped ones (used as reference)
 
 # Drop the first vd of every cycle from here on (t already includes them)
 if skip_first_vd:
@@ -367,10 +374,12 @@ for k in range(len(roi_centers)):
     color = roi_colors[k % len(roi_colors)]
     label = f"{roi_centers[k]:g} ppm ($\\pm${roi_widths[k] / 2:g})"
     # same normalisation as figure 4 (last point of the full series)
-    ax8.plot(vd_avg, integrals_avg[k] / integrals[k][-1], "o-", ms=3, lw=0.8,
+    ax8.plot(vd_avg, integrals_avg[k]/ integrals_avg[k][-1]-1,
+             "o-", ms=3, lw=0.8,
              color=color, label=label)
+ax8.plot(vd_avg, 0.01*np.sin(0.1*2*np.pi*vd_avg), "k--", lw=0.8, label="0.1 Hz sine")
 ax8.set_xlabel("vd (s)")
-ax8.set_ylabel("Integral (a.u.)")
+ax8.set_ylabel(r"$\Delta$ Integral (a.u.)")
 ax8.set_title(f"expn {expn}: ROI integrals, {avg_label}")
 ax8.legend()
 fig8.tight_layout()
@@ -398,6 +407,37 @@ cbar9.set_label(r"$\Delta$ Intensity vs reference (a.u.)")
 fig9.tight_layout()
 
 #%%=========================================================
+# FIGURE 10: every scan (not averaged), relative difference to a reference scan
+# =========================================================
+# Reference: first vd (vdlist[0]) of the second cycle, i.e. scan number
+# vdlist.size, taken from spec_all so it is available even if skip_first_vd.
+# Rows plotted are the same as in figures 2-4. Same ppm region as figure 9.
+# Relative difference, point by point: (spec - ref) / ref, in %.
+ref_scan = vdlist.size
+if ref_scan >= spec_all.shape[0]:
+    raise ValueError("less than two cycles acquired: no reference for figure 10")
+ref_t = vdlist[0] + period  # cumulative time of the reference scan
+ref_spec = spec_all[ref_scan, in_region]
+ref_ok = np.abs(ref_spec) >= rel_min_frac * np.abs(ref_spec).max()
+spec_rel_diff = np.full((spec.shape[0], ref_spec.size), np.nan)
+spec_rel_diff[:, ref_ok] = 100 * (spec[:, in_region][:, ref_ok] - ref_spec[ref_ok]) / ref_spec[ref_ok]
+spec_rel_diff = np.ma.masked_invalid(spec_rel_diff)
+amax = np.abs(spec_rel_diff).max()
+alevels = np.linspace(-amax, amax, 2 * n_levels + 1)
+
+fig10, ax10 = plt.subplots(num=10, figsize=(7, 6))
+cs10 = ax10.contourf(ppm_diff, t, spec_rel_diff, levels=alevels, cmap="RdBu_r")
+ax10.set_xlim(max(diff_ppmRange), min(diff_ppmRange))
+ax10.set_xlabel(f"{nucleo} chemical shift (ppm)")
+ax10.set_ylabel("Cumulative vd (s)")
+ax10.set_ylim(0, 20)
+ax10.set_title(f"expn {expn}: relative to spec(vd = {vdlist[0]:g} s, cycle 2; "
+               f"t = {ref_t:g} s)")
+cbar10 = fig10.colorbar(cs10, ax=ax10)
+cbar10.set_label("(spec - ref) / ref (%)")
+fig10.tight_layout()
+
+#%%=========================================================
 # SAVE
 # =========================================================
 if save:
@@ -405,16 +445,19 @@ if save:
     roi_header = "\t".join(f"int_{c:g}ppm_w{w:g}" for c, w in zip(roi_centers, roi_widths))
     fig1.savefig(os.path.join(savepath, f"{nucleo}_first-cycle_overlay.png"), dpi=300)
     fig2.savefig(os.path.join(savepath, f"{nucleo}_contour_vs-cumulative-vd.png"), dpi=300)
-    fig3.savefig(os.path.join(savepath, f"{nucleo}_contour_differential.png"), dpi=300)
+    if "fig3" in globals():  # figure may be commented out
+        fig3.savefig(os.path.join(savepath, f"{nucleo}_contour_differential.png"), dpi=300)
     fig4.savefig(os.path.join(savepath, f"{nucleo}_integrals_vs-cumulative-vd.png"), dpi=300)
     fig5.savefig(os.path.join(savepath, f"{nucleo}_average-per-vd_overlay.png"), dpi=300)
     np.savetxt(os.path.join(savepath, f"{nucleo}_spectra_average-per-vd.dat"), spec_avg,
                header="rows = vdlist entries (in order), columns = ppm.dat; "
                       "average over cycles 1..N (first cycle excluded)")
     fig6.savefig(os.path.join(savepath, f"{nucleo}_average-per-vd_contour.png"), dpi=300)
-    fig7.savefig(os.path.join(savepath, f"{nucleo}_average-per-vd_contour_differential.png"), dpi=300)
+    if "fig7" in globals():  # figure may be commented out
+        fig7.savefig(os.path.join(savepath, f"{nucleo}_average-per-vd_contour_differential.png"), dpi=300)
     fig8.savefig(os.path.join(savepath, f"{nucleo}_average-per-vd_integrals.png"), dpi=300)
     fig9.savefig(os.path.join(savepath, f"{nucleo}_average-per-vd_contour_minus-ref.png"), dpi=300)
+    fig10.savefig(os.path.join(savepath, f"{nucleo}_contour_rel-diff-ref-cycle2.png"), dpi=300)
     np.savetxt(os.path.join(savepath, f"{nucleo}_integrals_average-per-vd.dat"),
                np.column_stack([vd_avg, n_avg[ok], *integrals_avg]),
                header=f"vd(s)\tn_averaged\t{roi_header}")
