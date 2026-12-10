@@ -11,6 +11,7 @@ import ast
 import os
 import re
 import numpy as np
+import pandas as pd
 
 
 ################## Kpopt / bsms ###########################
@@ -28,13 +29,28 @@ def read_bsms_field(path_archivo):
     -------
     np.ndarray con los valores de bsms.
     """
-    with open(os.path.join(path_archivo, 'Klog_opt'), 'r') as f:
-        for linea in f:
-            if linea.startswith("x="):
-                contenido = linea.strip().split("=", 1)[1]
-                return np.array(ast.literal_eval(contenido))
-    raise ValueError("No se encontro una linea que empiece con 'x='.")
+    case = "oldkpopt"
+    # read title:
+    with open(os.path.join(path_archivo, 'pdata/1/title'), 'r') as f:
+        primeralinea = f.readline()
+        if primeralinea.startswith("Kpopt_fromlist"):
+            case ="kpoptfromlist" 
 
+
+    if case == "oldkpopt":
+        with open(os.path.join(path_archivo, 'Klog_opt'), 'r') as f:
+            for linea in f:
+                if linea.startswith("x="):
+                    contenido = linea.strip().split("=", 1)[1]
+                    return np.array(ast.literal_eval(contenido))
+        raise ValueError("No se encontro una linea que empiece con 'x='.")
+    elif case == "kpoptfromlist":
+        # comment='#': skip the '# ...' header/footer lines.
+        # skipinitialspace=True: drop the blank after each comma, so the
+        # column is 'BSMS field' and not ' BSMS field'.
+        df = pd.read_csv(os.path.join(path_archivo, 'Kpopt_fromlist_log'),
+                         comment='#', skipinitialspace=True)
+        return df["BSMS field"].to_numpy()
 
 def shift_spectrum_by_bsms(spectrum, ppmAxis, bsms, shift_factor=-1.1665e-2):
     """

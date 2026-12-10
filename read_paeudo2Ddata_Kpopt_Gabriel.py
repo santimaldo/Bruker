@@ -112,32 +112,32 @@ mT_per_bsms = (-1.1665e-2*1e-6*9.42)*1e3
 #             #  [200, 10],             
 #             ]
 
-#=======================================================================
-path  =rf"{NMRDATA}\400dnp\2026-10-22_3.2mm_LiMetal_LiF_RC3/"
+# #=======================================================================
+# path  =rf"{NMRDATA}\400dnp\2026-10-22_3.2mm_LiMetal_LiF_RC3/"
+# # # # directorio de guradado
+# ### 7Li
 # # # directorio de guradado
-### 7Li
-# # directorio de guradado
-# savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF\7Li_0kHz/"
+# # savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF\7Li_0kHz/"
+# # # sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+# # infos = []
+# # # infos.append(["kpopt_p1-1us_5.2W", 135, -70.83, -6600]) # 5.2 W
+# # # bsms_on_off = [-6600, 9900]
+# # infos.append(["kpopt_p1-4.35us_5.2W", 139, -70.83, -6900]) # 5.2 W
+# # bsms_on_off = [-6900, 9900]
+# ### 6Li
+# savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF\6Li_0kHz/"
 # # sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
 # infos = []
-# # infos.append(["kpopt_p1-1us_5.2W", 135, -70.83, -6600]) # 5.2 W
-# # bsms_on_off = [-6600, 9900]
-# infos.append(["kpopt_p1-4.35us_5.2W", 139, -70.83, -6900]) # 5.2 W
-# bsms_on_off = [-6900, 9900]
-### 6Li
-savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF\6Li_0kHz/"
-# sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
-infos = []
-infos.append(["kpopt_p1-6us", 310, 0, 3500]) # -3750
-bsms_on_off = [3500, -9900]
-# - - - - - - 
-fields_to_plot_mT = None# [0.027, 0, -0.027, -0.083, -0.11, -0.137, -0.25, 0.15]
-plotRange = [300,-50]
-# rango de integracion
-ppmRanges = [[300, 10],            
-             [300, 200],
-             [200, 10],             
-            ]
+# infos.append(["kpopt_p1-6us", 310, 0, 3500]) # -3750
+# bsms_on_off = [3500, -9900]
+# # - - - - - - 
+# fields_to_plot_mT = None# [0.027, 0, -0.027, -0.083, -0.11, -0.137, -0.25, 0.15]
+# plotRange = [300,-50]
+# # rango de integracion
+# ppmRanges = [[300, 10],            
+#              [300, 200],
+#              [200, 10],             
+#             ]
 
 
 
@@ -155,6 +155,38 @@ ppmRanges = [[300, 10],
 # ppmRanges = [[300, 30],
 #              [30, -30],             
 #             ]
+
+
+
+
+
+#=======================================================================
+path  =rf"{NMRDATA}\400dnp\2026-12-06_3.2mm_Li-KBr_DNP1/"
+# # # directorio de guradado
+### 7Li
+# # directorio de guradado
+# savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-10_Limetal_LiF\7Li_0kHz/"
+# # sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+# infos = []
+# # infos.append(["kpopt_p1-1us_5.2W", 135, -70.83, -6600]) # 5.2 W
+# # bsms_on_off = [-6600, 9900]
+# infos.append(["kpopt_p1-4.35us_5.2W", 139, -70.83, -6900]) # 5.2 W
+# bsms_on_off = [-6900, 9900]
+### 6Li
+savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-12_20deg-flip\7Li_0kHz/"
+# sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+infos = []
+infos.append(["kpopt_p1-1.15us", 145, -82.77, -4500]) # -3750
+bsms_on_off = [-4500, 1000]
+# - - - - - - 
+fields_to_plot_mT = None# [0.027, 0, -0.027, -0.083, -0.11, -0.137, -0.25, 0.15]
+plotRange = [300,-50]
+# rango de integracion
+ppmRanges = [[300, 250],            
+             [200, 75 ],
+             [25, -25],             
+            ]
+
 
 
 
