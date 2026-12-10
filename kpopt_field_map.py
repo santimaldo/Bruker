@@ -2,7 +2,7 @@
 """
 Kpopt field-sweep analysis: NMR signal as a function of the bsms field offset.
 
-Pilot rewrite of ``read_paeudo2Ddata_Kpopt_Gabriel.py`` on top of
+Pilot rewrite of ``read_pseudo2Ddata_Kpopt_Gabriel.py`` on top of
 :mod:`nmrtools`. It reads a pseudo-2D Kpopt experiment (one spectrum per
 bsms value, listed in ``Klog_opt``), puts every spectrum back on a common
 chemical-shift scale, and follows the integral, centre and width of a few

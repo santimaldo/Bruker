@@ -284,7 +284,7 @@ def peo_1d_19f():
 def imec_ocv_pseudo2d():
     """
     Long in-situ pseudo-2D series (128 MB) as in
-    ``read_paeudo2Ddata_integrate_IMEC.py``, plus the ``remove_empty``
+    ``read_pseudo2Ddata_integrate_IMEC.py``, plus the ``remove_empty``
     option that trims unacquired rows.
     """
     from Datos import DatosProcesados2D
@@ -306,7 +306,7 @@ def imec_ocv_pseudo2d():
 def dendrites_cp_popt():
     """
     CP contact-time series stored by popt in ``99n`` sub-experiments, as in
-    ``read_paeudo2Ddata_cp-multiple-99n-subfiles.py``.
+    ``read_pseudo2Ddata_cp-multiple-99n-subfiles.py``.
 
     Covers ``find_popt_subfolders``, ``extract_popt_parameters``, the
     small 2D reader and the 2D raw-FID (``ser``) reader.
