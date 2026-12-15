@@ -310,7 +310,7 @@ dpi = 100
 for info in infos:
 
     muestra, expn, ppmzero_at_central_bsms, set0mT_tothis_bsms = info
-    savepath = os.path.join(savepath_base, muestra)
+    savepath = os.path.join(savepath_base, f"nexp{expn}_{muestra}")
     os.makedirs(savepath, exist_ok=True)
 
     #---------IMPORT DATA--------------------

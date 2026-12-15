@@ -10,6 +10,11 @@ checks what the correction does to the integrals used in the hysteresis
 analysis. Use the same ``baseline_regions`` and ``poly_order`` in both
 scripts.
 
+Each ``infos`` entry may carry its own baseline settings as 5th and 6th
+items (``[..., baseline_regions, poly_order]``); otherwise the global
+``baseline_regions`` and ``poly_order`` are used. The per-experiment form is
+what ``read_pseudo2Ddata_Kpopt_p1compare.py`` reads.
+
 Workflow
 --------
 1. Read the 2D and reference the ppm axis: ``ppmAxis -= ppmzero_at_central_bsms``.
@@ -21,8 +26,8 @@ Workflow
 4. Shift every row by its BSMS value (``shift_spectrum_by_bsms``) and compare
    integrals before and after the correction.
 
-Figures (saved in ``<savepath>/baseline``)
------------------------------------------
+Figures (saved in ``<savepath_base>/nexp<expn>_<muestra>/baseline``)
+-------------------------------------------------------------------
 - ``baseline_rows.png``: example rows with the fitted baseline and the fit
   regions shaded.
 - ``baseline_maps.png``: spectra vs index before and after the correction,
@@ -84,24 +89,45 @@ def integrate_range(ppmAxis, spec1d, ppmRange):
 
 
 #=======================================================================
+# #--- hysteresis, expn 145 ---
+# path  =rf"{NMRDATA}\400dnp\2026-12-06_3.2mm_Li-KBr_DNP1/"
+# # directorio de guardado
+# savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-12_20deg-flip\7Li_0kHz_histeresis/"
+# # sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+# infos = []
+# infos.append(["kpopt_p1-1.15us", 145, -82.77, -4500])
+# # - - - - - -
+# plotRange = [300,-50]
+# # rango de integracion (same as the hysteresis script)
+# ppmRanges = [[300, 250],
+#              [200, 75 ],
+#              [25, -25],
+#             ]
+
+#--- p1 comparison, expn 43 and 41 (read_pseudo2Ddata_Kpopt_p1compare.py) ---
 path  =rf"{NMRDATA}\400dnp\2026-12-06_3.2mm_Li-KBr_DNP1/"
 # directorio de guardado
-savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-12_20deg-flip\7Li_0kHz_histeresis/"
-# sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT"
+savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-12_20deg-flip\7Li_0kHz_p1-comparison/"
+# sample label, expn, "0 ppm"@bsms=0 (para calibrar), bsms@"0 mT" (None: max),
+# and optionally this experiment's baseline_regions and poly_order (else the
+# global ones below). Copy the tuned entries into the p1 comparison script.
 infos = []
-infos.append(["kpopt_p1-1.15us", 145, -82.77, -4500])
+# infos.append(["p1-1.15us", 43, -73.41, None, [[600, 450], [-200, -600]], 3])
+infos.append(["p1-5.25us", 41, -115.44, None, [[600, 400], [-120, -250]], 4])
 # - - - - - -
 plotRange = [300,-50]
-# rango de integracion (same as the hysteresis script)
+# rango de integracion (same as the comparison script)
 ppmRanges = [[300, 250],
-             [200, 75 ],
-             [25, -25],
+             [250, 150],
+             [150, 50],
+             [50, -50],
             ]
 #- - - - baseline - - - - -
+# Defaults, used when an infos entry has no baseline settings of its own.
 # signal-free regions, in corrected ppm (after the BSMS shift); limits past
 # the end of the spectrum are fine, so these reach both edges in every row
 baseline_regions = [[600, 450],
-                    [-200, -600],
+                    [-200, -400],
                    ]
 # The baseline under the signal is interpolated across the 450 to -150 ppm
 # gap. With expn 145 (first 64 rows), orders 1-5 change the 25 to -25 ppm
@@ -114,8 +140,12 @@ map_clip = 0.03   # map color limits: +- this fraction of the maximum
 
 for info in infos:
 
-    muestra, expn, ppmzero_at_central_bsms, set0mT_tothis_bsms = info
-    savepath = os.path.join(savepath_base, muestra, "baseline")
+    muestra, expn, ppmzero_at_central_bsms, set0mT_tothis_bsms = info[:4]
+    # optional per-experiment baseline settings (5th and 6th entries)
+    regions_i = info[4] if len(info) > 4 else baseline_regions
+    order_i = info[5] if len(info) > 5 else poly_order
+    print(f"expn {expn}: baseline order {order_i}, regions {regions_i} ppm")
+    savepath = os.path.join(savepath_base, f"nexp{expn}_{muestra}", "baseline")
     os.makedirs(savepath, exist_ok=True)
 
     #---------IMPORT DATA--------------------
@@ -146,9 +176,9 @@ for info in infos:
     #---------BASELINE-----------------------
     # fitted on the raw (unshifted) rows; regions mapped with each row's shift
     spec_bc, baseline, masks, rms_resid = baseline_correct_rows(
-        ppmAxis, spec, bsms_field, baseline_regions, poly_order)
+        ppmAxis, spec, bsms_field, regions_i, order_i)
     speci_bc, baseline_i, _, _ = baseline_correct_rows(
-        ppmAxis, speci, bsms_field, baseline_regions, poly_order)
+        ppmAxis, speci, bsms_field, regions_i, order_i)
     #----------------------------------------
 
     #---------BSMS shift + integrals---------
@@ -165,7 +195,7 @@ for info in infos:
                              for row in spec_bc_sh])
     #----------------------------------------
 
-    #%%================================================================
+    #==================================================================
     # Example rows: raw spectrum, fitted baseline, fit regions
     #==================================================================
     if rows_to_plot is None:
@@ -188,11 +218,12 @@ for info in infos:
                            alpha=0.15, lw=0)
         ax.plot(ppmAxis, spec[kk], color="C0", lw=0.8, label="TopSpin (2rr)")
         ax.plot(ppmAxis, baseline[kk], color="r", lw=1.5,
-                label=f"baseline (order {poly_order})")
+                label=f"baseline (order {order_i})")
         ax.plot(ppmAxis, spec_bc[kk], color="k", lw=0.5, alpha=0.6,
                 label="corrected")
         ax.axhline(0, color="grey", lw=0.5)
-        ax.set_ylim(ylim)
+        # extend the lower limit so the uncorrected row's minimum is visible
+        ax.set_ylim(min(ylim[0], 1.1 * np.min(spec[kk])), ylim[1])
         ax.set_title(f"index {kk}: bsms={bsms_field[kk]:.0f}, "
                      rf"$\Delta B$={DeltaB_mT[kk]:+.3f} mT, "
                      f"residual rms={rms_resid[kk]:.3g}", fontsize=9)
@@ -204,7 +235,7 @@ for info in infos:
     fig_rows.tight_layout()
     fig_rows.savefig(os.path.join(savepath, "baseline_rows.png"))
 
-    #%%================================================================
+    #==================================================================
     # Maps before/after (saturated color scale shows the baseline)
     #==================================================================
     vlim = map_clip * np.max(spec_sh)
@@ -221,7 +252,7 @@ for info in infos:
         ax.set_xlim(max(fullRange), min(fullRange))
         ax.set_xlabel(r"$\delta$ (ppm)")
         ax.set_title(label)
-        for r in baseline_regions:
+        for r in regions_i:
             for edge in r:
                 ax.axvline(edge, color="k", ls=":", lw=0.6)
     ax_b.set_ylabel("Index")
@@ -233,29 +264,29 @@ for info in infos:
     fig_maps.suptitle(f"cell: {muestra}; expn {expn}")
     fig_maps.savefig(os.path.join(savepath, "baseline_maps.png"), bbox_inches="tight")
 
-    #%%================================================================
-    # Integrals vs index, before/after
-    #==================================================================
-    fig_int, axs_int = plt.subplots(len(ppmRanges), 1, sharex=True,
-                                    figsize=(8, 2.5 * len(ppmRanges)),
-                                    squeeze=False)
-    axs_int = axs_int[:, 0]
-    for ii, (ax, ppmRange) in enumerate(zip(axs_int, ppmRanges)):
-        ax.plot(index, integrals[:, ii], "o-", ms=3, color=f"C{ii}", alpha=0.4,
-                label="TopSpin (2rr)")
-        ax.plot(index, integrals_bc[:, ii], "o-", ms=3, color=f"C{ii}",
-                label="baseline corrected")
-        ax.set_ylabel("Integral [a.u.]")
-        change = np.max(np.abs(integrals_bc[:, ii] - integrals[:, ii]))
-        change /= np.max(np.abs(integrals_bc[:, ii]))
-        ax.set_title(f"{ppmRange[0]} to {ppmRange[1]} ppm: largest change "
-                     f"{100*change:.1f}% of the max integral", fontsize=9)
-        ax.grid(alpha=.3)
-        ax.legend(fontsize=8)
-    axs_int[-1].set_xlabel("Index")
-    fig_int.suptitle(f"cell: {muestra}; expn {expn}")
-    fig_int.tight_layout()
-    fig_int.savefig(os.path.join(savepath, "baseline_integrals.png"))
+    # #================================================================
+    # # Integrals vs index, before/after
+    # #==================================================================
+    # fig_int, axs_int = plt.subplots(len(ppmRanges), 1, sharex=True,
+    #                                 figsize=(8, 2.5 * len(ppmRanges)),
+    #                                 squeeze=False)
+    # axs_int = axs_int[:, 0]
+    # for ii, (ax, ppmRange) in enumerate(zip(axs_int, ppmRanges)):
+    #     ax.plot(index, integrals[:, ii], "o-", ms=3, color=f"C{ii}", alpha=0.4,
+    #             label="TopSpin (2rr)")
+    #     ax.plot(index, integrals_bc[:, ii], "o-", ms=3, color=f"C{ii}",
+    #             label="baseline corrected")
+    #     ax.set_ylabel("Integral [a.u.]")
+    #     change = np.max(np.abs(integrals_bc[:, ii] - integrals[:, ii]))
+    #     change /= np.max(np.abs(integrals_bc[:, ii]))
+    #     ax.set_title(f"{ppmRange[0]} to {ppmRange[1]} ppm: largest change "
+    #                  f"{100*change:.1f}% of the max integral", fontsize=9)
+    #     ax.grid(alpha=.3)
+    #     ax.legend(fontsize=8)
+    # axs_int[-1].set_xlabel("Index")
+    # fig_int.suptitle(f"cell: {muestra}; expn {expn}")
+    # fig_int.tight_layout()
+    # fig_int.savefig(os.path.join(savepath, "baseline_integrals.png"))
 
 plt.show()
 # %%

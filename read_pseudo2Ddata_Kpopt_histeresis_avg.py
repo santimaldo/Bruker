@@ -23,15 +23,16 @@ Averaging
 
 Figure
 ------
-Map of the averaged spectra (ppm vs effective index), DeltaB vs effective
-index, averaged integrals with the standard error as a band, the 1D slice (every
-instance in dark grey, alpha 0.5, dotted for cycle 0 if it is included;
-their mean in black), and the averaged hysteresis loop with the standard
-error as a shaded band (alpha 0.5; markers darker for down, lighter for up). The still image shows ``slice_dB_mT`` on the
-``slice_direction`` branch. With ``make_video = True`` the figure is also
+Left: map of the averaged spectra (ppm vs effective index) and, below it,
+the 1D slice (every instance in dark grey, alpha 0.5, dotted for cycle 0 if
+it is included; their mean in black). Right, full height: the averaged
+hysteresis loop of every integration range, stacked with ``loop_offset``
+(highest ppm at the top), with the standard error as a band (alpha 0.5;
+darker for down, lighter for up). The still image shows ``slice_dB_mT`` on
+the ``slice_direction`` branch. With ``make_video = True`` the figure is also
 saved as a video stepping through the effective indices.
 
-Outputs (in ``<savepath_base>/<muestra>``): ``integrals_avg.csv`` (settings
+Outputs (in ``<savepath_base>/nexp<expn>_<muestra>``):``integrals_avg.csv`` (settings
 in its first line, read back with ``pd.read_csv(..., comment="#")``),
 ``2dMap_avg.png``, one ``2dMap_avg_indexNNN.png`` per entry of
 ``export_indices`` and, optionally, ``hysteresis_avg.mp4`` (or ``.gif``).
@@ -45,7 +46,6 @@ import matplotlib.pyplot as plt
 from matplotlib import animation
 from matplotlib.lines import Line2D
 import matplotlib.colors as mcolors
-import colorsys
 import numpy as np
 import pandas as pd
 import os
@@ -209,49 +209,51 @@ def average_cycles(inst, spec_2D, integrals):
             np.array(I_mean), np.array(I_se))
 
 
-def shade_color(color, amount):
+def adjust_lightness(color, factor=1.0):
     """
-    Darker or lighter version of any matplotlib color, same hue.
+    Darker or lighter version of any matplotlib color.
 
-    Works in HLS space and changes only the lightness, so the hue and
-    saturation are kept.
+    Mixes the color with black (``factor < 1``) or with white
+    (``factor > 1``) in RGB.
 
     Parameters
     ----------
     color : matplotlib color
         Any color matplotlib understands ("C0", "tab:red", "#1f77b4", ...).
-    amount : float
-        From -1 to 1. Negative darkens: the lightness is scaled by
-        ``1 + amount`` (-1 gives black). Positive lightens: the lightness
-        moves ``amount`` of the way to white (1 gives white). 0 returns the
-        color unchanged.
+    factor : float, optional
+        Below 1 darkens: each RGB channel is multiplied by ``factor`` (0 gives
+        black). Above 1 lightens: each channel moves ``(factor - 1) / factor``
+        of the way to white (e.g. 1.2 -> 1/6 of the way). 1 returns the color
+        unchanged.
 
     Returns
     -------
     tuple of float
-        The shaded color as (r, g, b), each from 0 to 1.
+        The adjusted color as (r, g, b), each from 0 to 1.
     """
-    h, l, s = colorsys.rgb_to_hls(*mcolors.to_rgb(color))
-    if amount < 0:
-        l *= 1 + amount
-    else:
-        l += (1 - l) * amount
-    return colorsys.hls_to_rgb(h, min(max(l, 0.0), 1.0), s)
+    rgb = np.array(mcolors.to_rgb(color))
+    if factor >= 1:
+        # towards white
+        return tuple(rgb + (1 - rgb) * (factor - 1) / factor)
+    # towards black
+    return tuple(rgb * factor)
 
 
 def avg_map_figure(ppmAxis, spec_avg, spec_2D, eff, DeltaB_eff, I_mean, I_se,
                    ppmRanges, plotRange, title="", vmax=1.0, dotted_cycle=None,
-                   shade_down=-0.35, shade_up=0.45, map_cmap="Blues"):
+                   lightness_down=0.4, lightness_up=1.2, map_cmap="Blues",
+                   loop_offset=1.15):
     """
-    Figure of cycle-averaged spectra vs effective index, with slice and loop.
+    Figure of cycle-averaged spectra vs effective index, with slice and loops.
 
-    Layout: map of the averaged spectra (ppm vs effective index), DeltaB vs
-    effective index, normalized mean integrals with the standard error as a
-    band (top row); 1D slice at the current effective index and averaged
-    hysteresis loop with the standard error as a band, current point circled
-    in red (bottom row); its markers and bands are darker for the down branch
-    and lighter for the up branch. A dashed line separates the two branches on the top
-    panels.
+    Layout: left column, map of the averaged spectra (ppm vs effective index,
+    a dashed line between the two branches) and below it the 1D slice at the
+    current effective index; right column, full height, the averaged
+    hysteresis loop (normalized integral vs DeltaB) of every integration
+    range, each normalized on its own and stacked with a vertical offset,
+    highest ppm at the top. Each loop shows the standard error as a band;
+    markers and bands are darker for the down branch and lighter for the up
+    branch. The current point is circled in red on every loop.
 
     Parameters
     ----------
@@ -278,31 +280,34 @@ def avg_map_figure(ppmAxis, spec_avg, spec_2D, eff, DeltaB_eff, I_mean, I_se,
         Top of the color scale as a fraction of the maximum mean spectrum.
     dotted_cycle : int or None, optional
         Instances from this cycle are drawn dotted (None: all solid).
-    shade_down, shade_up : float, optional
-        Shading of the loop's markers for the down and up branches, as
-        ``amount`` in ``shade_color`` (negative darker, positive lighter).
-        Applied to the loop's markers and bands, and to its lines when the
-        markers are hidden.
+    lightness_down, lightness_up : float, optional
+        Lightness of the down and up branches, as ``factor`` in
+        ``adjust_lightness`` (below 1 darker, above 1 lighter). Applied to
+        the loops' markers and bands, and to their lines when the markers
+        are hidden.
     map_cmap : str, optional
         Colormap of the map (sequential).
-
-    Notes
-    -----
-    Range colors come from viridis, bluest for the highest-ppm range and
-    yellowest for the lowest. With more than 3 ranges the integral and loop
-    panels show lines and bands only, no markers.
+    loop_offset : float, optional
+        Vertical distance between consecutive loops, in units of the
+        normalized integral (above 1 keeps them apart).
 
     Returns
     -------
     fig : matplotlib.figure.Figure
         The figure, showing effective index 0.
     show_index : callable
-        ``show_index(j)`` moves the cursors, slice and loop markers to
+        ``show_index(j)`` moves the cursor, slice and loop markers to
         effective index ``j`` and returns the artists that changed. Use it
         as the update function of a ``FuncAnimation``.
+
+    Notes
+    -----
+    Range colors come from viridis, bluest for the highest-ppm range and
+    yellowest for the lowest. With more than 3 ranges the loops show lines
+    and bands only, no markers.
     """
     n_eff = len(eff)
-    index = np.arange(n_eff)
+    n_ranges = len(ppmRanges)
     scale = np.nanmax(np.abs(I_mean), axis=0)
     I_norm, SE_norm = I_mean / scale, I_se / scale
     range_labels = [f"{r[0]} to {r[1]} ppm" for r in ppmRanges]
@@ -311,10 +316,12 @@ def avg_map_figure(ppmAxis, spec_avg, spec_2D, eff, DeltaB_eff, I_mean, I_se,
     centers = np.array([np.mean(r) for r in ppmRanges])
     rank = np.argsort(np.argsort(-centers))          # 0 = highest ppm
     cmap_ranges = plt.get_cmap("viridis")
-    range_colors = [cmap_ranges(rank[ii] / max(len(ppmRanges) - 1, 1))
-                    for ii in range(len(ppmRanges))]
+    range_colors = [cmap_ranges(rank[ii] / max(n_ranges - 1, 1))
+                    for ii in range(n_ranges)]
+    # vertical offset of each loop: highest ppm at the top
+    offsets = (n_ranges - 1 - rank) * loop_offset
     # with many ranges, lines and bands only (no markers)
-    marker = "o" if len(ppmRanges) <= 3 else "None"
+    marker = "o" # if n_ranges <= 5 else "None"
     # crop to plotRange: faster drawing, especially for the video
     in_plotRange = (ppmAxis <= max(plotRange)) & (ppmAxis >= min(plotRange))
     ppmAxis = ppmAxis[in_plotRange]
@@ -322,12 +329,10 @@ def avg_map_figure(ppmAxis, spec_avg, spec_2D, eff, DeltaB_eff, I_mean, I_se,
     spec_2D = spec_2D[:, in_plotRange]
 
     fig = plt.figure(figsize=(13, 8))
-    gs = fig.add_gridspec(2, 3, width_ratios=[3, 1, 1], height_ratios=[3, 2])
+    gs = fig.add_gridspec(2, 2, width_ratios=[3, 2], height_ratios=[3, 2])
     ax_map = fig.add_subplot(gs[0, 0])
-    ax_B = fig.add_subplot(gs[0, 1], sharey=ax_map)
-    ax_int = fig.add_subplot(gs[0, 2], sharey=ax_map)
     ax_slice = fig.add_subplot(gs[1, 0], sharex=ax_map)
-    ax_loop = fig.add_subplot(gs[1, 1:])
+    ax_loop = fig.add_subplot(gs[:, 1])
 
     # map of the averaged spectra
     half = 0.5 * (ppmAxis[1] - ppmAxis[0])
@@ -348,41 +353,20 @@ def avg_map_figure(ppmAxis, spec_avg, spec_2D, eff, DeltaB_eff, I_mean, I_se,
     cbar = fig.colorbar(pcm, cax=cax)
     cbar.ax.tick_params(labelsize=7)
 
-    # boundary between the two branches
+    # boundary between the two branches, and branch labels on the map
     j_turn = np.flatnonzero(directions != directions[0])
     if len(j_turn):
-        for ax, color in ((ax_map, "0.3"), (ax_B, "grey"), (ax_int, "grey")):
-            ax.axhline(j_turn[0] - 0.5, color=color, ls="--", lw=0.8)
-
-    # DeltaB vs effective index, with branch labels
-    ax_B.plot(DeltaB_eff, index, "o-", color="k", ms=3)
-    ax_B.axvline(0, color="grey", ls="--", lw=0.5)
+        ax_map.axhline(j_turn[0] - 0.5, color="0.3", ls="--", lw=0.8)
     for d in dict.fromkeys(directions):
         j_mid = np.mean(np.flatnonzero(directions == d))
-        ax_B.text(0.97, j_mid, d, transform=ax_B.get_yaxis_transform(),
-                  ha="right", va="center", fontsize=9, color="grey")
-    ax_B.set_xlabel(r"$\Delta B$ (mT)")
-    ax_B.set_title("Field sweep")
-    ax_B.grid(alpha=.3)
-    ax_B.tick_params(labelleft=False)
-
-    # mean integrals with the standard error as a band (base colors)
-    for ii in range(len(ppmRanges)):
-        ax_int.fill_betweenx(index, I_norm[:, ii] - SE_norm[:, ii],
-                             I_norm[:, ii] + SE_norm[:, ii],
-                             color=range_colors[ii], alpha=0.5, lw=0)
-        ax_int.plot(I_norm[:, ii], index, marker=marker, ls="-", ms=3, lw=1,
-                    color=range_colors[ii], label=range_labels[ii])
-    ax_int.set_xlabel("Normalized integral")
-    ax_int.set_title("Integrals (mean ± SE)")
-    ax_int.legend(fontsize=7)
-    ax_int.grid(alpha=.3)
-    ax_int.tick_params(labelleft=False)
+        ax_map.text(0.01, j_mid, f"sweep {d}", transform=ax_map.get_yaxis_transform(),
+                    ha="left", va="center", fontsize=9,
+                    bbox=dict(facecolor="w", alpha=0.7, lw=0, pad=2))
 
     # slice: every instance (grey) + their mean (black)
     for ii, ppmRange in enumerate(ppmRanges):
         ax_slice.axvspan(min(ppmRange), max(ppmRange), color=range_colors[ii],
-                         alpha=0.15, lw=0)
+                         alpha=0.25, lw=0)
     n_max = int(eff["n"].max())
     inst_lines = [ax_slice.plot(ppmAxis, spec_avg[0], color="0.25", lw=0.8,
                                 alpha=0.5)[0] for _ in range(n_max)]
@@ -400,45 +384,56 @@ def avg_map_figure(ppmAxis, spec_avg, spec_2D, eff, DeltaB_eff, I_mean, I_se,
                                        label=f"cycle {dotted_cycle}"))
     ax_slice.legend(handles=slice_handles, fontsize=8, loc="upper right")
 
-    # averaged hysteresis loop; mean +- SE as a band
+    # averaged hysteresis loops, stacked; mean +- SE as a band
     # (DeltaB is monotonic within a branch, so fill_between along x works)
     loop_markers = []
-    for ii in range(len(ppmRanges)):
+    yticks, yticklabels = [], []
+    for ii in range(n_ranges):
+        off = offsets[ii]
+        ax_loop.axhline(off, color="0.8", lw=0.6, zorder=0)
         for d in dict.fromkeys(directions):
             sel = directions == d
             # markers and band: darker for down, lighter for up, same hue
             # (without markers the line takes the shade, so the branches
             # stay distinguishable)
-            shade = shade_color(range_colors[ii],
-                                shade_down if d == "down" else shade_up)
+            shade = adjust_lightness(range_colors[ii],
+                                     lightness_down if d == "down" else lightness_up)
             ax_loop.fill_between(DeltaB_eff[sel],
-                                 I_norm[sel, ii] - SE_norm[sel, ii],
-                                 I_norm[sel, ii] + SE_norm[sel, ii],
+                                 off + I_norm[sel, ii] - SE_norm[sel, ii],
+                                 off + I_norm[sel, ii] + SE_norm[sel, ii],
                                  color=shade, alpha=0.5, lw=0)
-            ax_loop.plot(DeltaB_eff[sel], I_norm[sel, ii], marker=marker,
+            ax_loop.plot(DeltaB_eff[sel], off + I_norm[sel, ii], marker=marker,
                          ls="-", ms=3, lw=1,
                          color=range_colors[ii] if marker != "None" else shade,
                          markerfacecolor=shade, markeredgecolor=shade)
-        (mk,) = ax_loop.plot(DeltaB_eff[0], I_norm[0, ii], "o", ms=9,
+        # range label next to its loop
+        ax_loop.text(0.98, off + 0.6, range_labels[ii], color=range_colors[ii],
+                     transform=ax_loop.get_yaxis_transform(), ha="right",
+                     va="center", fontsize=9, fontweight="bold")
+        (mk,) = ax_loop.plot(DeltaB_eff[0], off + I_norm[0, ii], "o", ms=9,
                              markerfacecolor="none", markeredgecolor="r",
                              markeredgewidth=2)
         loop_markers.append(mk)
+        yticks += [off, off + 1]
+        yticklabels += ["0", "1"]
+    ax_loop.set_yticks(yticks, yticklabels, fontsize=7)
+    ax_loop.set_ylim(-0.15, offsets.max() + 1.15)
     # legend in grey, shaded the same way as the data
     loop_handles = [Line2D([], [], marker=marker, ms=5,
-                           color="0.5" if marker != "None" else shade_color("0.5", amount),
-                           markerfacecolor=shade_color("0.5", amount),
-                           markeredgecolor=shade_color("0.5", amount),
+                           color="0.5" if marker != "None" else adjust_lightness("0.5", amount),
+                           markerfacecolor=adjust_lightness("0.5", amount),
+                           markeredgecolor=adjust_lightness("0.5", amount),
                            label=label)
                     for amount, label in
-                    ((shade_down, "down (bsms increasing)"),
-                     (shade_up, "up (bsms decreasing)"))]
-    ax_loop.legend(handles=loop_handles, fontsize=8)
+                    ((lightness_down, "down (bsms increasing)"),
+                     (lightness_up, "up (bsms decreasing)"))]
+    ax_loop.legend(handles=loop_handles, fontsize=8, loc="upper left")
     ax_loop.set_xlabel(r"$\Delta B$ (mT)")
-    ax_loop.set_ylabel("Normalized integral")
-    ax_loop.set_title("Averaged hysteresis loop (mean ± SE)", fontsize=9)
-    ax_loop.grid(alpha=.3)
+    ax_loop.set_ylabel("Normalized integral (stacked)")
+    ax_loop.set_title("Averaged hysteresis loops (mean ± SE)", fontsize=10)
+    ax_loop.grid(axis="x", alpha=.3)
 
-    cursors = [ax.axhline(0, color="r", lw=1) for ax in (ax_map, ax_B, ax_int)]
+    cursor = ax_map.axhline(0, color="r", lw=1)
 
     def show_index(j):
         """
@@ -464,16 +459,15 @@ def avg_map_figure(ppmAxis, spec_avg, spec_2D, eff, DeltaB_eff, I_mean, I_se,
             else:
                 line.set_visible(False)
         mean_line.set_ydata(spec_avg[j])
-        for c in cursors:
-            c.set_ydata([j, j])
+        cursor.set_ydata([j, j])
         for ii, mk in enumerate(loop_markers):
-            mk.set_data([DeltaB_eff[j]], [I_norm[j, ii]])
+            mk.set_data([DeltaB_eff[j]], [offsets[ii] + I_norm[j, ii]])
         ax_slice.set_title(f"Effective index {j}:  sweep {directions[j]},  "
                            f"bsms={eff['bsms'].iloc[j]:.0f},  "
                            rf"$\Delta B$={DeltaB_eff[j]:+.3f} mT,  "
                            f"n={len(rows)} (cycles {sorted(set(cycles))})",
                            fontsize=9)
-        return [*inst_lines, mean_line, *cursors, *loop_markers, ax_slice.title]
+        return [*inst_lines, mean_line, cursor, *loop_markers, ax_slice.title]
 
     show_index(0)
     fig.tight_layout()
@@ -490,30 +484,34 @@ savepath_base= rf"{HOME}\LiMetal\DNP\analysis\2026-12_20deg-flip\7Li_0kHz_hister
 infos = []
 infos.append(["kpopt_p1-1.15us", 145, -82.77, -4500])
 # - - - - - -
-plotRange = [325,-25]
+plotRange = [300,-50]
 # rango de integracion
-# ppmRanges = [[300, 250],
-#              [240, 75 ],
-#              [25, -25],
+# ppmRanges = [
+#              [300, 250],
+#              [250, 150],
+#              [150, 50],
+#              [50, -50]
 #             ]
-ppmRanges = [[325, 275],
-             [275, 225 ],
-             [225, 175],
-             [175, 125],
-             [125, 75],
-             [75, 25],
-             [25, -25]
+ppmRanges = [
+             [300, 250],
+             [250, 200],
+             [200, 150],
+             [150, 100],
+             [100, 50],
+             [50, -50]
             ]
-vmax = 0.75  # color vmax, as a fraction of the global maximum [0-1]
+
+vmax = 0.5  # color vmax, as a fraction of the global maximum [0-1]
 map_cmap = "Blues_r"  # colormap of the 2D map (sequential)
 #- - - - cycles - - - - - -
-skip_cycles = 0          # leave out the first N cycles from the averages
+skip_cycles = 1          # leave out the first N cycles from the averages
 slice_dB_mT = 0.0        # still image: slice closest to this field...
 slice_direction = "down" # ...on this branch ("down" or "up")
-export_indices = [19]    # extra stills at these effective indices (2dMap_avg_index019.png, ...)
+export_indices = [23]    # extra stills at these effective indices (2dMap_avg_index019.png, ...)
 # loop markers: shade of each range's color, -1 (black) to 1 (white)
-shade_down = -0.35       # darker for the down sweep
-shade_up = 0.45          # lighter for the up sweep
+lightness_down = 0.4     # darker for the down sweep (<1: towards black)
+lightness_up = 1.2       # lighter for the up sweep (>1: towards white)
+loop_offset = 1.15       # vertical distance between the stacked loops
 #- - - - baseline - - - - -
 # Polynomial baseline (kpopt_baseline.py). Check the settings first with
 # read_pseudo2Ddata_Kpopt_histeresis_baseline.py and use the same values here.
@@ -533,7 +531,7 @@ dpi = 100
 for info in infos:
 
     muestra, expn, ppmzero_at_central_bsms, set0mT_tothis_bsms = info
-    savepath = os.path.join(savepath_base, muestra)
+    savepath = os.path.join(savepath_base, f"nexp{expn}_{muestra}")
     os.makedirs(savepath, exist_ok=True)
 
     #---------IMPORT DATA--------------------
@@ -627,7 +625,8 @@ for info in infos:
         title=(f"cell: {muestra}; expn {expn}; {cycles_label}\n"
                f"{baseline_label}"),
         vmax=vmax, dotted_cycle=0 if skip_cycles == 0 else None,
-        shade_down=shade_down, shade_up=shade_up, map_cmap=map_cmap)
+        lightness_down=lightness_down, lightness_up=lightness_up, map_cmap=map_cmap,
+        loop_offset=loop_offset)
     # still image: slice closest to slice_dB_mT on the slice_direction branch
     on_branch = np.flatnonzero(eff["direction"].to_numpy() == slice_direction)
     j_still = on_branch[np.argmin(np.abs(DeltaB_eff[on_branch] - slice_dB_mT))]
