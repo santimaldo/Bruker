@@ -155,3 +155,47 @@ def baseline_correct_rows(ppmAxis, spec, bsms, regions, order,
         baseline[kk] = fit_baseline(ppmAxis, spec[kk], masks[kk], order)
         rms_resid[kk] = np.std(spec[kk, masks[kk]] - baseline[kk, masks[kk]])
     return spec - baseline, baseline, masks, rms_resid
+
+
+def baseline_correct_rows_snr(ppmAxis, spec, bsms, regions, order, min_snr=1,
+                              low_snr_order=1, shift_factor=PPM_PER_BSMS):
+    """
+    Like :func:`baseline_correct_rows`, with a lower order in the noisy rows.
+
+    The order is chosen row by row. The SNR of a row compares its baseline,
+    fitted with ``order``, with the noise, both inside the fit regions. If it
+    is below ``min_snr``, the row is fitted again with ``low_snr_order``.
+
+    Parameters
+    ----------
+    ppmAxis, spec, bsms, regions, shift_factor
+        As in :func:`baseline_correct_rows`.
+    order : int
+        Polynomial order of the rows with enough SNR.
+    min_snr : float, optional
+        SNR threshold. 0 uses ``order`` in every row.
+    low_snr_order : int, optional
+        Polynomial order of the rows below the threshold. Never higher than
+        ``order``.
+
+    Returns
+    -------
+    corrected, baseline, masks, rms_resid
+        As in :func:`baseline_correct_rows`, with the order used in each row.
+    snr : np.ndarray
+        rms of the baseline divided by the rms of the residuals, inside the
+        fit regions and for ``order``, shape (N_rows,).
+    orders : np.ndarray of int
+        Order used in each row, shape (N_rows,).
+    """
+    corrected, baseline, masks, rms_resid = baseline_correct_rows(
+        ppmAxis, spec, bsms, regions, order, shift_factor)
+    snr = np.array([np.sqrt(np.mean(b[m]**2)) for b, m in zip(baseline, masks)]) / rms_resid
+    orders = np.full(len(spec), order)
+    low = snr < min_snr
+    if np.any(low):
+        orders[low] = min(order, low_snr_order)
+        corrected[low], baseline[low], _, rms_resid[low] = baseline_correct_rows(
+            ppmAxis, spec[low], np.asarray(bsms)[low], regions, orders[low][0],
+            shift_factor)
+    return corrected, baseline, masks, rms_resid, snr, orders

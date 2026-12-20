@@ -7,6 +7,9 @@ Created on Thu Sep 15 12:10:32 2022
 
 """
 
+import os
+import re
+
 from paths import NMRDATA, HOME
 import nmrglue as ng
 import matplotlib.pyplot as plt
@@ -51,14 +54,90 @@ def fit_nutation(x, signal, n_slices):
         popt = np.full(4, np.nan)
     return popt
 
+
+def read_popt_table(filename):
+    """
+    Read the p1 table of one popt protocol.
+
+    Parameters
+    ----------
+    filename : str
+        Path of the protocol, e.g. ``<path>/16/popt.protocol.999``.
+
+    Returns
+    -------
+    numpy.ndarray
+        p1 of each experiment in us; empty if the protocol has no table
+        (e.g. the run was stopped with poptaustop).
+    """
+    with open(filename) as f:
+        text = f.read()
+    # table lines: experiment, P 1, maximum point, minimum point, integral
+    values = re.findall(r"^\s*\d+\s+(\d+\.\d+)\s+-?\d+\s+-?\d+\s+-?[\d.]+\s*$",
+                        text, re.M)
+    return np.array(values, dtype=float)
+
+
+def read_popt_p1(path, expn):
+    """
+    Read the p1 values of a popt pseudo-2D from its popt protocols.
+
+    TopSpin's popt writes the pseudo-2D of experiment ``E`` and procno ``N``
+    as expn ``E*1000 + N`` (e.g. 16999 from experiment 16, procno 999), and
+    the protocol, with one line per p1 value, as
+    ``<path>/<E>/popt.protocol.<N>``. A popt run with several groups writes
+    all of them in the same pseudo-2D but each protocol in the next numbers
+    down (N-1, N-2, ...). The protocols are read from N down, and joined
+    while the total stays within the rows of the pseudo-2D (TD of F1); if the
+    total equals the rows, the p1 list is complete.
+
+    Parameters
+    ----------
+    path : str
+        Dataset folder.
+    expn : int
+        Experiment number of the pseudo-2D, e.g. 16999.
+
+    Returns
+    -------
+    numpy.ndarray
+        p1 of each row in us, in the order of the rows. Shorter than the rows
+        if the protocols do not cover all of them (a warning is printed).
+    """
+    source, procno = divmod(expn, 1000)
+    with open(os.path.join(path, str(expn), "acqu2s")) as f:
+        n_rows = int(re.search(r"^##\$TD=\s*(\d+)", f.read(), re.M).group(1))
+    p1, used = np.array([]), []
+    for number in range(procno, 0, -1):
+        filename = os.path.join(path, str(source), f"popt.protocol.{number:03d}")
+        if not os.path.exists(filename):
+            break
+        table = read_popt_table(filename)
+        if table.size == 0 or p1.size + table.size > n_rows:
+            if table.size == 0:
+                print(f"WARNING: no p1 table in {filename} (popt stopped?)")
+            break
+        p1 = np.concatenate([p1, table])
+        used.append(f"popt.protocol.{number:03d} ({table.size})")
+        if p1.size == n_rows:
+            break
+    if p1.size == 0:
+        raise ValueError(f"No p1 values found for expn {expn} in {path}/{source}")
+    print(f"p1 read from {path}/{source}: " + " + ".join(used)
+          + f" = {p1.size} values for {n_rows} rows, {p1[0]:g} to {p1[-1]:g} us")
+    if p1.size != n_rows:
+        print(f"WARNING: the protocols give {p1.size} p1 values for {n_rows} rows")
+    return p1
+
+
 ################## end Functions #######################
 
 
 absolute = False
 autophase = False
 
-path = rf"{NMRDATA}\400dnp\2026-09-10_3.2mm_LiMetal_LiF_RC1/"
-savepath = rf"{HOME}\LiMetal\DNP\analysis\2026-09_Limetal_LiF\10kHz/"
+# path = rf"{NMRDATA}\400dnp\2026-09-10_3.2mm_LiMetal_LiF_RC1/"
+# savepath = rf"{HOME}\LiMetal\DNP\analysis\2026-09_Limetal_LiF\10kHz/"
 
 # expn = 41999
 # # BSMS del experimento particular.
@@ -76,22 +155,75 @@ savepath = rf"{HOME}\LiMetal\DNP\analysis\2026-09_Limetal_LiF\10kHz/"
 
 
 
-expn = 260999
-p1 = np.arange(0.25, 80.1, 0.25)
-# expn = 226999
-# p1 = np.arange(0.25, 5.1, 0.25)
-# BSMS del experimento particular.
-# Se usa UNICAMENTE para calibrar el eje ppm.
-bsms = -3500
-muestra = "0kHz_nutation"
-save = False
-print("WARNING!!!!!!!!!! EL P1 ESTA HARDOCODEADO")
-plotRange = [500, -200]
-# Rango general usado para definir los bins de ppm y Ancho de cada intervalo de integracion
-# ppmRange, ppm_bin_width = [301, 0], 50
-# ppm_bin_width, ppmRanges = None, [[275, 240], [180, 50]]
-ppm_bin_width, ppmRanges = None, [[300, 200], [200, 10]]
-# ppm_bin_width, ppmRanges = None, [[1200,-800]]#[[300,200],[200,0]]
+# expn = 260999
+# p1 = np.arange(0.25, 80.1, 0.25)
+# # expn = 226999
+# # p1 = np.arange(0.25, 5.1, 0.25)
+# # BSMS del experimento particular.
+# # Se usa UNICAMENTE para calibrar el eje ppm.
+# bsms = -3500
+# muestra = "0kHz_nutation"
+# save = False
+# print("WARNING!!!!!!!!!! EL P1 ESTA HARDOCODEADO")
+# plotRange = [500, -200]
+# # Rango general usado para definir los bins de ppm y Ancho de cada intervalo de integracion
+# # ppmRange, ppm_bin_width = [301, 0], 50
+# # ppm_bin_width, ppmRanges = None, [[275, 240], [180, 50]]
+# ppm_bin_width, ppmRanges = None, [[300, 200], [200, 10]]
+# # ppm_bin_width, ppmRanges = None, [[1200,-800]]#[[300,200],[200,0]]
+
+
+######### Gabriel: DNP nutations
+# p1 is read from the popt protocol(s) of the original experiment (16999 ->
+# experiment 16, popt.protocol.999). bsms: "BSMS Field" in the title.
+# The ppm ranges are placeholders.
+
+# # ### cell 46 aged, 2026-09-02: MW ON 5.2 W, VT target 200 K
+# path = rf"{NMRDATA}\400dnp\2026-09-02_1.3mm_Gabriel_gf410_46_aged/"
+# savepath = rf"{HOME}\Gabriel\Analysis\nutations\2026-09-02_cell46_aged/"
+# expn = 16999
+# p1 = read_popt_p1(path, expn)   # 12 values, 0.125 to 1.5 us
+# bsms = 1000
+# muestra = "cell46_aged_16999"
+# save = False
+# plotRange = [500, -200]
+# ppm_bin_width, ppmRanges = None, [[300, 220], [220, 50]]
+
+# # ### cell 46, 2026-08-26: MW off, RT
+# path = rf"{NMRDATA}\400dnp\2026-08-26_1.3mm_Gabriel_gf410_46/"
+# savepath = rf"{HOME}\Gabriel\Analysis\nutations\2026-08-26_cell46/"
+# expn = 1999
+# p1 = read_popt_p1(path, expn)   # 32 values, 0.25 to 8 us
+# bsms = 0
+# muestra = "cell46_1999"
+# save = False
+# plotRange = [500, -200]
+# ppm_bin_width, ppmRanges = None, [[300, 200], [200, 10]]
+
+# # ### Gabriel_16_09_2025_gf410_cell: MW off, RT, 20 kHz
+# path = rf"{NMRDATA}\400dnp\Gabriel\Gabriel_16_09_2025_gf410_cell/"
+# savepath = rf"{HOME}\Gabriel\Analysis\nutations\2025-09-16_cell/"
+# expn = 1998
+# p1 = read_popt_p1(path, expn)   # 64 values, 0.25 to 16 us
+# bsms = 0
+# muestra = "cell_1998"
+# save = False
+# plotRange = [500, -200]
+# ppm_bin_width, ppmRanges = None, [[300, 200], [200, 10]]
+
+# # ### Gabriel_16_09_2025_gf410_cell: MW ON 5.2 W, RT, 20 kHz
+# # 160 values, 0.05 to 8 us. Rows 161-187 come from a second popt group
+# # (8.25 us on, popt.protocol.997) that was stopped and has no p1 table:
+# # only the first 160 rows are used.
+# path = rf"{NMRDATA}\400dnp\Gabriel\Gabriel_16_09_2025_gf410_cell/"
+# savepath = rf"{HOME}\Gabriel\Analysis\nutations\2025-09-16_cell/"
+# expn = 19998
+# p1 = read_popt_p1(path, expn)
+# bsms = -2000
+# muestra = "cell_19998"
+# save = False
+# plotRange = [500, -200]
+# ppm_bin_width, ppmRanges = None, [[300, 240], [240, 50], [30,-30]]
 
 
 
@@ -143,6 +275,14 @@ speci = datos.espectro.imag
 # Cada fila del experimento 2D corresponde a un indice de p1.
 # NO se lee nada relacionado con BSMS.
 n_slices = datos.acqu2s.TD
+# Only the rows with a p1 value (19998 has more rows than p1 values)
+if len(p1) != n_slices:
+    print(f"WARNING: {len(p1)} p1 values but TD(F1) = {n_slices}; "
+          f"using the first {min(len(p1), n_slices)} rows")
+    n_slices = min(len(p1), n_slices)
+    p1 = p1[:n_slices]
+    spec = spec[:n_slices]
+    speci = speci[:n_slices]
 
 
 #=====================================================================
